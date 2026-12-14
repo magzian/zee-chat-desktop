@@ -1,0 +1,7 @@
+node_modules
+dist
+.env.local
+.env.preview
+.env.production
+playwright-report
+test-results
