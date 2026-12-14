@@ -9,6 +9,7 @@ export type ChatListScope = "active" | "archived";
 
 export const useChatList = (token: string | null, scope: ChatListScope) => {
   const queryClient = useQueryClient();
+  const isDevelopmentPreviewSession = token?.startsWith("local-preview-") ?? false;
   const [isConnected, setIsConnected] = useState(false);
   const [isWaitingForList, setIsWaitingForList] = useState(Boolean(token));
   const requestedPage = useRef(1);
@@ -16,19 +17,26 @@ export const useChatList = (token: string | null, scope: ChatListScope) => {
   scopeRef.current = scope;
 
   const refresh = useCallback(() => {
+    if (isDevelopmentPreviewSession) return;
     requestedPage.current = 1;
     setIsWaitingForList(true);
     emitSocketEvent(scope === "archived" ? "archived_chat_list" : "chat_list", { page: 1, pageSize: 50 });
-  }, [scope]);
+  }, [isDevelopmentPreviewSession, scope]);
 
   const loadMore = useCallback((page: number) => {
+    if (isDevelopmentPreviewSession) return;
     requestedPage.current = page;
     setIsWaitingForList(true);
     emitSocketEvent(scope === "archived" ? "archived_chat_list" : "chat_list", { page, pageSize: 50 });
-  }, [scope]);
+  }, [isDevelopmentPreviewSession, scope]);
 
   useEffect(() => {
     if (!token) return undefined;
+    if (isDevelopmentPreviewSession) {
+      setIsConnected(true);
+      setIsWaitingForList(false);
+      return undefined;
+    }
     const socket = connectChatSocket(token);
     const requestList = () => {
       setIsConnected(true);
@@ -64,7 +72,7 @@ export const useChatList = (token: string | null, scope: ChatListScope) => {
       setIsConnected(false);
       disconnectChatSocket();
     };
-  }, [queryClient, token]);
+  }, [isDevelopmentPreviewSession, queryClient, token]);
 
   useEffect(() => {
     refresh();
