@@ -46,6 +46,7 @@ export const ConversationPanel = ({ chatId, chatType, title, avatar, peerUserId,
   const [location, setLocation] = useState("");
   const [scrollTargetId, setScrollTargetId] = useState<number>();
   const [failedText, setFailedText] = useState<string>();
+  const [mediaDownloadError, setMediaDownloadError] = useState<string>();
   const messageHistoryRef = useRef<HTMLDivElement>(null);
   const shouldOpenAtLatest = useRef(true);
   const refreshedReadStateForChat = useRef<number | undefined>(undefined);
@@ -73,8 +74,10 @@ export const ConversationPanel = ({ chatId, chatType, title, avatar, peerUserId,
     selectedMessageIds.forEach(conversation.deleteForMe);
     setSelectedMessageIds([]);
   };
-  const downloadSelectedMedia = () => {
-    selectedMedia.forEach((message) => { void downloadMedia(message.message_content, mediaFilename(message.message_content, `zee-chat-${message.message_id}`)); });
+  const downloadSelectedMedia = async () => {
+    const downloads = selectedMedia.map((message) => downloadMedia(message.message_content, mediaFilename(message.message_content, `zee-chat-${message.message_id}`), message.message_id));
+    const results = await Promise.allSettled(downloads);
+    setMediaDownloadError(results.some((result) => result.status === "rejected") ? "One or more media files could not be downloaded. Please try again." : undefined);
   };
   useEffect(() => { shouldOpenAtLatest.current = true; setSelectedMessageIds([]); setForwarding(undefined); }, [chatId]);
   useEffect(() => {
@@ -117,6 +120,7 @@ export const ConversationPanel = ({ chatId, chatType, title, avatar, peerUserId,
       {!conversation.messages.length ? <p className="conversation-empty-state">No messages yet. Say hello.</p> : null}
     </div></div>
     {send.error ? <div className="delivery-notice" role="alert"><AlertCircle size={17} /><span><strong>Message not sent</strong>{getSendErrorMessage(send.error)}</span>{failedText ? <button type="button" onClick={() => { void sendText(failedText); }}>Retry</button> : null}<button type="button" aria-label="Dismiss send error" onClick={() => { setFailedText(undefined); send.reset(); }}>Dismiss</button></div> : null}
+    {mediaDownloadError ? <p className="composer-error" role="alert">{mediaDownloadError}</p> : null}
     {sendAttachment.error ? <div className="delivery-notice" role="alert"><AlertCircle size={17} /><span><strong>Attachment not sent</strong>{getSendErrorMessage(sendAttachment.error)}</span><button type="button" aria-label="Dismiss attachment error" onClick={() => sendAttachment.reset()}>Dismiss</button></div> : null}{conversation.starError ? <p className="composer-error" role="alert">{conversation.starError}</p> : null}{conversation.pinError ? <p className="composer-error" role="alert">{conversation.pinError}</p> : null}{clear.error ? <p className="composer-error" role="alert">{clear.error.message || "Chat history could not be cleared."}</p> : null}
     {forwarding ? <div className="forward-picker"><strong>Forward {forwarding.length} message{forwarding.length === 1 ? "" : "s"} to</strong>{forwardTargets.filter((target) => getChatRecord(target).chat_id !== chatId).map((target) => <button key={getChatRecord(target).chat_id} onClick={async () => { await Promise.all(forwarding.map((messageId) => forwardMessage(chatId, getChatRecord(target).chat_id, messageId))); setForwarding(undefined); setSelectedMessageIds([]); }}>{getChatTitle(target)}</button>)}<button onClick={() => setForwarding(undefined)}>Cancel</button></div> : null}
     {sharingLocation ? <form className="location-picker" onSubmit={async (event) => { event.preventDefault(); if (!location.trim()) return; await sendLocationMessage(chatId, chatType, location.trim()); setLocation(""); setSharingLocation(false); }}><MapPin size={17} /><input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Latitude, longitude" autoFocus /><button type="submit">Send</button><button type="button" onClick={() => setSharingLocation(false)}>Cancel</button></form> : null}
