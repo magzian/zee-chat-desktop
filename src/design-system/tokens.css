@@ -84,7 +84,7 @@
 .conversation-row__main:focus-visible { outline: 3px solid #9bdbd0; outline-offset: 3px; }
 .conversation-row__top { align-items: center; }
 .conversation-row__top svg { flex: 0 0 auto; color: var(--teal); }
-.conversation-row__preview { padding-right: 4px; }
+.conversation-row__preview { display: flex; gap: 5px; align-items: center; padding-right: 4px; }.conversation-row__preview svg { flex: 0 0 auto; color: currentColor; }
 .conversation-row .avatar { box-shadow: 0 0 0 2px #fff; }
 .conversation-row--selected .avatar { box-shadow: 0 0 0 2px #c3e7df; }
 .unread-badge { align-self: center; min-width: 23px; padding: 3px 6px; box-shadow: 0 2px 5px #087d7130; }

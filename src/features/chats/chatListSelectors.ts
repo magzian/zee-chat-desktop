@@ -13,11 +13,14 @@ export const getChatTitle = (item: ChatListItem) => {
 
 export const getLastMessage = (item: ChatListItem) => {
   const message = getChatRecord(item).Messages?.[0];
+  const mediaPreview: Record<string, string> = { image: "Image", gif: "GIF", video: "Video", voice: "Voice message", doc: "Document", location: "Location" };
+  if (message?.message_type && mediaPreview[message.message_type]) return mediaPreview[message.message_type];
   const content = message?.message_content || message?.message;
   if (content) return content;
-  const mediaPreview: Record<string, string> = { image: "Photo", gif: "GIF", video: "Video", voice: "Voice message", doc: "Document", location: "Location" };
   return message?.message_type ? mediaPreview[message.message_type] ?? "Message" : "No messages yet";
 };
+
+export const isImagePreview = (item: ChatListItem) => getChatRecord(item).Messages?.[0]?.message_type === "image";
 
 export const filterChatList = (chats: ChatListItem[], filter: ChatListFilter, search: string) => {
   const normalizedSearch = search.trim().toLocaleLowerCase();

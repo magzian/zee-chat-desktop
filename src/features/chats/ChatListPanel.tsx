@@ -1,8 +1,8 @@
-import { Archive, LoaderCircle, MessageCircleMore, MoreHorizontal, Pin, RefreshCw, Search, TestTube2, X } from "lucide-react";
+import { Archive, Camera, LoaderCircle, MessageCircleMore, MoreHorizontal, Pin, RefreshCw, Search, TestTube2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Avatar } from "../../components/Avatar";
 import type { ChatListItem } from "./chatContracts";
-import { filterChatList, getChatRecord, getChatTitle, getLastMessage, type ChatListFilter } from "./chatListSelectors";
+import { filterChatList, getChatRecord, getChatTitle, getLastMessage, isImagePreview, type ChatListFilter } from "./chatListSelectors";
 import type { ChatListScope } from "./useChatList";
 
 type ChatListPanelProps = { chats: ChatListItem[]; scope: ChatListScope; canLoadMore: boolean; isConnected: boolean; isLoading: boolean; isUpdating: boolean; preferenceError?: string; selectedChatId?: number; isDevelopmentPreview?: boolean; canPreviewInbox?: boolean; onSelect: (item: ChatListItem) => void; onScopeChange: (scope: ChatListScope) => void; onLoadMore: () => void; onRetry: () => void; onExitPreviewInbox: () => void; onOpenPreviewInbox: () => void; onArchive: (chatId: number) => void; onPreference: (chatId: number, action: "toggle_pin" | "mark_unread" | "mark_read") => void };
@@ -35,7 +35,7 @@ export const ChatListPanel = ({ chats, scope, canLoadMore, isConnected, isLoadin
           const isUnread = Boolean(chat.unseen_count);
           return <article className={`conversation-row ${isSelected ? "conversation-row--selected" : ""} ${isUnread ? "conversation-row--unread" : ""}`} key={chat.chat_id} onContextMenu={(event) => { event.preventDefault(); setOpenMenuChatId(chat.chat_id); }}>
             <Avatar name={title} source={chat.group_profile || item.PeerUserData.profile_pic} />
-            <button className={`conversation-row__main ${isSelected ? "is-selected" : ""}`} onClick={() => onSelect(item)}><span className="conversation-row__content"><span className="conversation-row__top"><strong>{title}</strong>{chat.participants?.[0]?.is_pinned ? <Pin size={14} aria-label="Pinned" /> : null}</span><span className="conversation-row__preview">{getLastMessage(item)}</span></span></button>
+            <button className={`conversation-row__main ${isSelected ? "is-selected" : ""}`} onClick={() => onSelect(item)}><span className="conversation-row__content"><span className="conversation-row__top"><strong>{title}</strong>{chat.participants?.[0]?.is_pinned ? <Pin size={14} aria-label="Pinned" /> : null}</span><span className="conversation-row__preview">{isImagePreview(item) ? <Camera size={15} aria-hidden="true" /> : null}{getLastMessage(item)}</span></span></button>
             {isUnread ? <span className="unread-badge" aria-label={`${chat.unseen_count} unread messages`}>{Math.min(chat.unseen_count ?? 0, 99)}{(chat.unseen_count ?? 0) > 99 ? "+" : ""}</span> : null}
             {!isDevelopmentPreview ? <div className="conversation-actions"><button className="icon-button" aria-label={`Actions for ${title}`} aria-expanded={isMenuOpen} onClick={() => setOpenMenuChatId(isMenuOpen ? undefined : chat.chat_id)}><MoreHorizontal size={18} /></button>{isMenuOpen ? <div className="context-menu" role="menu"><button disabled={isUpdating} onClick={() => { onPreference(chat.chat_id, "toggle_pin"); setOpenMenuChatId(undefined); }}>{chat.participants?.[0]?.is_pinned ? "Unpin chat" : "Pin chat"}</button><button disabled={isUpdating} onClick={() => { onPreference(chat.chat_id, chat.unseen_count ? "mark_read" : "mark_unread"); setOpenMenuChatId(undefined); }}>{chat.unseen_count ? "Mark as read" : "Mark as unread"}</button><button disabled={isUpdating} onClick={() => { onArchive(chat.chat_id); setOpenMenuChatId(undefined); }}>{scope === "archived" ? "Unarchive chat" : "Archive chat"}</button></div> : null}</div> : null}
           </article>;

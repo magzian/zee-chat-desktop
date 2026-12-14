@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterChatList, getLastMessage } from "./chatListSelectors";
+import { filterChatList, getLastMessage, isImagePreview } from "./chatListSelectors";
 import type { ChatListItem } from "./chatContracts";
 
 const chats: ChatListItem[] = [
@@ -13,5 +13,10 @@ describe("chat list filtering", () => {
   it("uses the production message content for a text preview", () => {
     const chat: ChatListItem = { Records: [{ chat_id: 3, chat_type: "private", Messages: [{ message_content: "I'll send the final notes this morning.", message_type: "text" }] }], PeerUserData: { user_id: 4, full_name: "Amina" } };
     expect(getLastMessage(chat)).toBe("I'll send the final notes this morning.");
+  });
+  it("labels images instead of exposing their storage path", () => {
+    const chat: ChatListItem = { Records: [{ chat_id: 4, chat_type: "private", Messages: [{ message_content: "gs://zee-chat-c1c20.firebasestorage.app/chat-media/4/21/content-photo.jpg", message_type: "image" }] }], PeerUserData: { user_id: 5, full_name: "Amina" } };
+    expect(getLastMessage(chat)).toBe("Image");
+    expect(isImagePreview(chat)).toBe(true);
   });
 });
